@@ -1,3 +1,4 @@
+import time
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -70,10 +71,22 @@ except: client = None
 MODEL = "openai/gpt-oss-20b"
 
 def call_llm(system, user=""):
-    msgs = [{"role":"system","content":system}]
-    if user: msgs.append({"role":"user","content":user})
-    r = client.chat.completions.create(model=MODEL, messages=msgs, max_tokens=2048)
-    return r.choices[0].message.content
+    msgs = [{"role": "system", "content": system}]
+    if user:
+        msgs.append({"role": "user", "content": user})
+    for attempt in range(4):
+        try:
+            r = client.chat.completions.create(
+                model=MODEL,
+                messages=msgs,
+                max_tokens=2048,
+            )
+            return r.choices[0].message.content
+        except Exception as e:
+            if "429" in str(e) and attempt < 3:
+                time.sleep(15)
+                continue
+            raise
 
 # ── DB helpers ─────────────────────────────────────────────────────────────
 DB="ls_db"
